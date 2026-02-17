@@ -1,18 +1,40 @@
-# version: "3.9"
+version: "3.9"
 
 services:
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: nginx-reverse-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - app-network
+
   backend:
     build: ./backend
     container_name: fastapi-backend
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
+    networks:
+      - app-network
 
   frontend:
     build: ./frontend
     container_name: nextjs-frontend
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     depends_on:
       - backend
     environment:
-      - NEXT_PUBLIC_API_URL=http://backend:8000
+      - NEXT_PUBLIC_API_URL=/api
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
